@@ -61,6 +61,11 @@ class UserPreferences(context: Context) : SharedPreferenceStore(
 		var mediaQueuingEnabled = booleanPreference("pref_enable_tv_queuing", true)
 
 		/**
+		 * Start over at the first episode when the last episode in the queue ends
+		 */
+		var loopEpisodesEnabled = booleanPreference("pref_loop_episodes", false)
+
+		/**
 		 * Enable the next up screen or not
 		 */
 		var nextUpBehavior = enumPreference("next_up_behavior", NextUpBehavior.EXTENDED)

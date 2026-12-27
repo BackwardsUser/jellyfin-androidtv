@@ -239,11 +239,21 @@ public class PlaybackController implements PlaybackControllerNotifiable {
     }
 
     public boolean hasNextItem() {
-        return mItems != null && mCurrentIndex < mItems.size() - 1;
+        return getNextIndex() != -1;
+    }
+
+    private int getNextIndex() {
+        if (mItems == null) return -1;
+
+        BaseItemDto item = getCurrentlyPlayingItem();
+        boolean loop = item != null
+                && item.getType() == BaseItemKind.EPISODE
+                && userPreferences.getValue().get(UserPreferences.Companion.getLoopEpisodesEnabled());
+        return QueueLoopKt.getNextQueueIndex(mCurrentIndex, mItems.size(), loop);
     }
 
     public BaseItemDto getNextItem() {
-        return hasNextItem() ? mItems.get(mCurrentIndex + 1) : null;
+        return hasNextItem() ? mItems.get(getNextIndex()) : null;
     }
 
     public boolean hasPreviousItem() {
@@ -930,10 +940,11 @@ public class PlaybackController implements PlaybackControllerNotifiable {
 
     public void next() {
         Timber.d("Next called.");
-        if (mCurrentIndex < mItems.size() - 1) {
+        int nextIndex = getNextIndex();
+        if (nextIndex != -1) {
             stop();
             resetPlayerErrors();
-            mCurrentIndex++;
+            mCurrentIndex = nextIndex;
             videoQueueManager.getValue().setCurrentMediaPosition(mCurrentIndex);
             Timber.i("Moving to index: %d out of %d total items.", mCurrentIndex, mItems.size());
             spinnerOff = false;
@@ -1199,11 +1210,11 @@ public class PlaybackController implements PlaybackControllerNotifiable {
             return;
         }
 
-        Timber.i("Moving to next queue item. Index: %s", (mCurrentIndex + 1));
+        Timber.i("Moving to next queue item. Index: %s", getNextIndex());
         boolean stillWatchingEnabled = userPreferences.getValue().get(UserPreferences.Companion.getStillWatchingBehavior()) != StillWatchingBehavior.DISABLED;
         boolean nextUpEnabled = userPreferences.getValue().get(UserPreferences.Companion.getNextUpBehavior()) != NextUpBehavior.DISABLED;
         if ((stillWatchingEnabled || nextUpEnabled) && curItem.getType() != BaseItemKind.TRAILER) {
-            mCurrentIndex++;
+            mCurrentIndex = getNextIndex();
             videoQueueManager.getValue().setCurrentMediaPosition(mCurrentIndex);
             spinnerOff = false;
 

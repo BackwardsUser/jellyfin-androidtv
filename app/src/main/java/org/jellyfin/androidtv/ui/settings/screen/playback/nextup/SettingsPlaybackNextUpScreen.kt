@@ -59,6 +59,18 @@ fun SettingsPlaybackNextUpScreen() {
 		}
 
 		item {
+			var loopEpisodesEnabled by rememberPreference(userPreferences, UserPreferences.loopEpisodesEnabled)
+
+			ListButton(
+				headingContent = { Text(stringResource(R.string.pref_loop_episodes)) },
+				trailingContent = { Checkbox(checked = loopEpisodesEnabled) },
+				captionContent = { Text(stringResource(R.string.pref_loop_episodes_description)) },
+				onClick = { loopEpisodesEnabled = !loopEpisodesEnabled },
+				modifier = Modifier.focusKey("loop_episodes_enabled")
+			)
+		}
+
+		item {
 			var nextUpBehavior by rememberPreference(userPreferences, UserPreferences.nextUpBehavior)
 
 			ListButton(

@@ -13,6 +13,7 @@ import org.jellyfin.androidtv.data.repository.ItemRepository
 import org.jellyfin.androidtv.preference.UserPreferences
 import org.jellyfin.androidtv.ui.playback.PlaybackControllerContainer
 import org.jellyfin.androidtv.ui.playback.PlaybackLauncher
+import org.jellyfin.androidtv.ui.playback.rotateToFirst
 import org.jellyfin.androidtv.util.PlaybackHelper
 import org.jellyfin.androidtv.util.apiclient.Response
 import org.jellyfin.sdk.api.client.ApiClient
@@ -71,10 +72,23 @@ class SdkPlaybackHelper(
 		allowIntros: Boolean,
 		shuffle: Boolean,
 	): List<BaseItemDto> = withContext(Dispatchers.IO) {
+		val loopEpisodes = userPreferences[UserPreferences.loopEpisodesEnabled]
+		// The queue needs to contain all episodes when looping, otherwise long series start over too early
+		val episodeLimit = if (loopEpisodes) null else ITEM_QUERY_LIMIT
+
 		when (mainItem.type) {
 			BaseItemKind.EPISODE -> {
 				val seriesId = mainItem.seriesId
-				if (userPreferences[UserPreferences.mediaQueuingEnabled] && seriesId != null) {
+				if (loopEpisodes && seriesId != null) {
+					val response by api.tvShowsApi.getEpisodes(
+						seriesId = seriesId,
+						isMissing = false,
+						fields = ItemRepository.itemFields
+					)
+
+					// Start at the selected episode and continue with the earlier episodes after the last one
+					response.items.rotateToFirst { it.id == mainItem.id } ?: listOf(mainItem)
+				} else if (userPreferences[UserPreferences.mediaQueuingEnabled] && seriesId != null) {
 					val response by api.tvShowsApi.getEpisodes(
 						seriesId = seriesId,
 						startItemId = mainItem.id,
@@ -94,7 +108,7 @@ class SdkPlaybackHelper(
 					seriesId = mainItem.id,
 					isMissing = false,
 					sortBy = if (shuffle) ItemSortBy.RANDOM else ItemSortBy.SORT_NAME,
-					limit = ITEM_QUERY_LIMIT,
+					limit = episodeLimit,
 					fields = ItemRepository.itemFields,
 				)
 				response.items
@@ -106,7 +120,7 @@ class SdkPlaybackHelper(
 					seasonId = mainItem.id,
 					isMissing = false,
 					sortBy = if (shuffle) ItemSortBy.RANDOM else ItemSortBy.SORT_NAME,
-					limit = ITEM_QUERY_LIMIT,
+					limit = episodeLimit,
 					fields = ItemRepository.itemFields,
 				)
 				response.items
